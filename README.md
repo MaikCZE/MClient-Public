@@ -16,6 +16,6 @@ Grab the latest **`MClient-windows.zip`** from the [Releases page](https://githu
 - **Team Stats HUD** — live card when in a team (freeze touches, saves, times saved, map progression `%`, kills/respawns)
 - **Map Stats** — personal per-map tracking (saved locally, never uploaded)
 - **Cursor size** (`0%`–`500%`, `tc_cursor_scale`)
-- **Finish Prediction**, **Frozen Team HUD**, **Last-Alive notify**, **Player Indicator**, **War List**, **Chat Translation**, **Moving Tiles in Entities**, **Compact vote HUD**, and **Fast Input / Aspect Ratio** settings
+- **Finish Prediction**, **Frozen Team HUD**, **Last-Alive notify**, **Player Indicator**, **War List**, **Chat Translation**, **Chat History**, **Moving Tiles in Entities**, **Compact vote HUD**, **DDNet 128-team scoreboard**, **Custom dark UI theme**, and **Fast Input / Aspect Ratio** settings
 
-*Built on DDNet (zlib-licensed) with select TClient/BestClient features.*
+*Built on DDNet (zlib-licensed) with select TClient features.*
