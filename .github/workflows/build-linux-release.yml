@@ -1,0 +1,98 @@
+name: Build Linux release asset
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to build and upload the Linux asset for"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+# A tag push and a manual dispatch for that same tag (e.g. re-running after moving the tag)
+# used to both build independently and race to upload, leaving whichever finished last as the
+# final asset - harmless since they're the same source, but confusing and wasteful. Keying
+# concurrency on the resolved tag means the newer run just cancels the older one instead.
+concurrency:
+  group: build-linux-release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update -y
+          packages=(
+            libcurl4-openssl-dev
+            libfreetype6-dev
+            libglew-dev
+            libnotify-dev
+            libogg-dev
+            libopus-dev
+            libopusfile-dev
+            libpng-dev
+            libsdl2-dev
+            libsqlite3-dev
+            libwavpack-dev
+            ninja-build
+            pkg-config
+          )
+          sudo apt-get install -y "${packages[@]}"
+
+      - name: Configure
+        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DVULKAN=OFF -DVIDEORECORDER=OFF
+
+      - name: Build
+        run: cmake --build build --target game-client -j $(nproc)
+
+      - name: Package
+        run: |
+          mkdir -p package/MClient/lib
+          cp -r data package/MClient/
+
+          # Bundle every shared library beyond the universal glibc/loader
+          # baseline, since CI's library versions (GLEW, SDL2, freetype,
+          # curl, etc.) aren't guaranteed to exist on every user's distro.
+          # Excludes GL/X11/Wayland/DRM libs - those must come from the
+          # user's own system to match their actual graphics driver;
+          # bundling generic versions would break rendering, not fix it.
+          EXCLUDE='^(linux-vdso|ld-linux.*|libc|libm|libpthread|libdl|librt|libresolv|libutil|libGL|libEGL|libGLX|libGLdispatch|libOpenGL|libX11|libXext|libXrandr|libXi|libXfixes|libXcursor|libXinerama|libXrender|libXss|libxcb.*|libwayland.*|libdrm|libgbm)\.so'
+          ldd build/DDNet | awk '{print $3}' | grep '^/' | while read -r lib; do
+            base=$(basename "$lib")
+            if echo "$base" | grep -qE "$EXCLUDE"; then
+              continue
+            fi
+            cp -L "$lib" package/MClient/lib/ 2>/dev/null || true
+          done
+
+          cp build/DDNet package/MClient/DDNet.bin
+          printf '#!/bin/sh\nDIR="$(cd "$(dirname "$0")" && pwd)"\nexport LD_LIBRARY_PATH="$DIR/lib:$LD_LIBRARY_PATH"\nexec "$DIR/DDNet.bin" "$@"\n' > package/MClient/DDNet
+          chmod +x package/MClient/DDNet package/MClient/DDNet.bin
+
+          cd package
+          tar -czf ../MClient-linux_x86_64.tar.gz MClient
+
+      - name: Determine tag
+        id: tag
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "tag=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${{ steps.tag.outputs.tag }}" MClient-linux_x86_64.tar.gz --repo "${{ github.repository }}" --clobber
