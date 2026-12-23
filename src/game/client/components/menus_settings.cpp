@@ -53,8 +53,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		Localize("Assets"),
 		"MClient",
 		"Chat History",
-		"War List",
-		"Ban List"};
+		"War List"};
 	static CButtonContainer s_aTabButtons[SETTINGS_LENGTH];
 
 	for(int i = 0; i < SETTINGS_LENGTH; i++)
