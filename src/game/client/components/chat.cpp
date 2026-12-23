@@ -1367,16 +1367,6 @@ void CChat::OnRender()
 	// rooms still refuse the switch outright no matter what's sent (tried adding a self-kill
 	// alongside it too - no change there) - some servers apparently just don't allow free
 	// spectate at all, nothing further to do about that client-side.
-	if(g_Config.m_McAutoSpec && Client()->State() == IClient::STATE_ONLINE)
-	{
-		const int LocalId = GameClient()->m_aLocalIds[0];
-		if(LocalId >= 0 && GameClient()->m_aClients[LocalId].m_Team != TEAM_SPECTATORS && time() >= m_NextAutoSpecAttempt)
-		{
-			GameClient()->SendSwitchTeam(TEAM_SPECTATORS);
-			m_NextAutoSpecAttempt = time() + time_freq() * 2;
-		}
-	}
-
 	// send pending chat messages
 	if(m_PendingChatCounter > 0 && m_LastChatSend + time_freq() < time())
 	{
